@@ -23,6 +23,7 @@ export default function Skills() {
   const { t } = useLanguage();
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-100px" });
+  const shouldLoadGlobe = useInView(ref, { once: true, margin: "300px 0px" });
 
   return (
     <section id="skills" className="py-16 sm:py-20 lg:py-24 relative overflow-hidden">
@@ -41,11 +42,11 @@ export default function Skills() {
           </h2>
         </motion.div>
 
-        <SkillsGlobe />
+        {shouldLoadGlobe ? <SkillsGlobe /> : <div className="h-105 sm:h-130" aria-hidden="true" />}
 
         {/* Marquee Tech Stack Banner */}
         <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-card/40 py-3 my-6 backdrop-blur-xs">
-          <Marquee pauseOnHover className="[--duration:30s]">
+          <Marquee repeat={2} pauseOnHover aria-hidden="true" className="[--duration:30s]">
             {allSkills.map((skill) => {
               const Icon = skill.icon;
               return (

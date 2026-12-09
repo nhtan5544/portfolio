@@ -6,8 +6,9 @@ import { ExternalLink, Lock, Star, Baby, Warehouse, HardHat, CalendarCheck, Land
 import { useLanguage } from "@/context/LanguageContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { BorderBeam } from "@/components/ui/border-beam";
+import { careForKidsCaseStudyPath } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 // Real project history, sourced from CV. All repos are private client/company
@@ -224,6 +225,15 @@ export default function Projects() {
                       <Lock className="size-3.5" />
                       {t("projects.private")}
                     </div>
+                  )}
+
+                  {project.title === "Care For Kids" && (
+                    <a
+                      href={careForKidsCaseStudyPath}
+                      className={cn(buttonVariants(), "h-11 self-start rounded-full px-4")}
+                    >
+                      Read case study
+                    </a>
                   )}
                 </CardContent>
               </Card>
