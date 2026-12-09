@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { ShimmerButton } from "@/components/ui/shimmer-button";
 import { WordRotate } from "@/components/ui/word-rotate";
-import { NumberTicker } from "@/components/ui/number-ticker";
 import { projectsData } from "@/components/Projects";
 
 const socialLinks = [
@@ -132,7 +131,7 @@ export default function Hero() {
               </Button>
             </motion.div>
 
-            {/* NumberTicker Stats */}
+            {/* Stats */}
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -141,19 +140,19 @@ export default function Hero() {
             >
               <div>
                 <p className="text-2xl sm:text-3xl font-extrabold text-foreground font-mono flex items-center">
-                  <NumberTicker value={6} className="text-foreground" />+
+                  6+
                 </p>
                 <p className="text-xs text-muted-foreground font-medium">{t("hero.stats.experience")}</p>
               </div>
               <div>
                 <p className="text-2xl sm:text-3xl font-extrabold text-foreground font-mono flex items-center">
-                  <NumberTicker value={projectsData.length} className="text-foreground" />
+                  {projectsData.length}
                 </p>
                 <p className="text-xs text-muted-foreground font-medium">{t("hero.stats.projects")}</p>
               </div>
               <div>
                 <p className="text-2xl sm:text-3xl font-extrabold text-foreground font-mono flex items-center">
-                  <NumberTicker value={100} className="text-foreground" />%
+                  100%
                 </p>
                 <p className="text-xs text-muted-foreground font-medium">{t("hero.stats.commitment")}</p>
               </div>
@@ -183,12 +182,7 @@ export default function Hero() {
 
           {/* Right Column — Visual Avatar Card */}
           <div className="lg:col-span-5 flex justify-center lg:justify-end mt-8 lg:mt-0">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="relative group max-w-xs sm:max-w-sm w-full"
-            >
+            <div className="relative group max-w-xs sm:max-w-sm w-full">
               <div className="absolute -inset-1 rounded-3xl bg-linear-to-r from-primary/30 to-purple-600/30 blur-xl opacity-70 group-hover:opacity-100 transition duration-500" />
               <div className="relative p-3 bg-card border border-border rounded-2xl shadow-xl overflow-hidden">
                 <BorderBeam size={200} duration={12} delay={9} colorFrom="#8b5cf6" colorTo="#ec4899" />
@@ -199,7 +193,8 @@ export default function Hero() {
                     fill
                     sizes="(min-width: 1024px) 400px, 300px"
                     className="object-cover object-bottom transform group-hover:scale-105 transition duration-500"
-                    priority
+                    preload
+                    fetchPriority="high"
                   />
                 </div>
                 <div className="pt-3 pb-1 px-1 flex items-center justify-between">
@@ -213,7 +208,7 @@ export default function Hero() {
                   </div>
                 </div>
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </div>

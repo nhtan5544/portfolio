@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Menu, Mail, MousePointer2 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
-import { autoplaySwarmOnce, startSwarm } from "@/lib/swarm";
+import { startSwarm } from "@/lib/swarm";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -43,8 +43,6 @@ export default function Navbar() {
     });
     return () => observers.forEach((obs) => obs?.disconnect());
   }, []);
-
-  useEffect(() => autoplaySwarmOnce(), []);
 
   const handleNavClick = (href: string) => {
     setMobileOpen(false);

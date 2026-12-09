@@ -14,11 +14,6 @@ declare global {
 }
 
 const SRC = "/swarm/swarm.js";
-const SEEN_KEY = "swarm-rebuild:intro-seen";
-// Wait past the hero's entrance animations so the swarm snapshots the settled page.
-const SETTLE_MS = 1500;
-// Desktop only: the engine is built for a mouse, and it is heavy for a phone's first visit.
-const AUTOPLAY_MEDIA = "(min-width: 768px) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
 
 // The swarm can't redraw masked / offset-path / negative-z decor (BorderBeam, Meteors, the shimmer
 // layers of ShimmerButton), and it drops text caught mid-animation (WordRotate). Those elements carry
@@ -64,31 +59,4 @@ export function startSwarm(): Promise<void> {
     document.body.appendChild(script);
   });
   return loading;
-}
-
-/** Plays the swarm once, on the visitor's first visit. Returns a cleanup for the pending start. */
-export function autoplaySwarmOnce(): () => void {
-  try {
-    if (localStorage.getItem(SEEN_KEY)) return () => {};
-  } catch {
-    return () => {}; // storage blocked: we couldn't remember it played, so don't replay it every visit
-  }
-  if (!window.matchMedia(AUTOPLAY_MEDIA).matches) return () => {};
-
-  let timer: number | undefined;
-  const schedule = () => {
-    timer = window.setTimeout(() => {
-      try {
-        localStorage.setItem(SEEN_KEY, "1");
-      } catch {}
-      startSwarm().catch((err) => console.error("[swarm-rebuild]", err));
-    }, SETTLE_MS);
-  };
-  if (document.readyState === "complete") schedule();
-  else window.addEventListener("load", schedule, { once: true });
-
-  return () => {
-    window.removeEventListener("load", schedule);
-    window.clearTimeout(timer);
-  };
 }
