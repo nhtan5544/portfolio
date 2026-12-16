@@ -1,23 +1,23 @@
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
-import About from "@/components/About";
-import Skills from "@/components/Skills";
 import Projects from "@/components/Projects";
+import Experience from "@/components/Experience";
+import Skills from "@/components/Skills";
 import Contact from "@/components/Contact";
-import Links from "@/components/Links";
 import Footer from "@/components/Footer";
 
 export default function Home() {
   return (
-    <main className="bg-background text-foreground transition-colors duration-300">
+    <div id="home">
       <Navbar />
-      <Hero />
-      <About />
-      <Skills />
-      <Projects />
-      <Contact />
-      <Links />
+      <main>
+        <Hero />
+        <Projects />
+        <Experience />
+        <Skills />
+        <Contact />
+      </main>
       <Footer />
-    </main>
+    </div>
   );
 }

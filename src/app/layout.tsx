@@ -1,21 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { GeistSans } from "geist/font/sans";
+import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 import JsonLd from "@/components/JsonLd";
 import { cn } from "@/lib/utils";
 import { siteUrl } from "@/lib/site";
-
-const inter = Inter({
-  variable: "--font-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
-
-const plusJakartaSans = Plus_Jakarta_Sans({
-  variable: "--font-heading",
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -84,10 +73,9 @@ export const metadata: Metadata = {
     : undefined,
 };
 
-// Dark is the only theme: native UI (scrollbars, form controls) follows it via color-scheme.
 export const viewport: Viewport = {
-  themeColor: "#0a0a0f",
-  colorScheme: "dark",
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#ffffff" }, { media: "(prefers-color-scheme: dark)", color: "#09090b" }],
+  colorScheme: "light dark",
 };
 
 export default function RootLayout({
@@ -95,11 +83,10 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // `dark` is fixed (no theme switching); it still drives the `dark:` utilities in components.
   return (
     <html
       lang="en"
-      className={cn("dark", "h-full", "antialiased", inter.variable, plusJakartaSans.variable, "font-sans")}
+      className={cn("h-full", "antialiased", GeistSans.variable, GeistMono.variable, "font-sans")}
     >
       <head>
         <JsonLd />
@@ -108,4 +95,3 @@ export default function RootLayout({
     </html>
   );
 }
-
