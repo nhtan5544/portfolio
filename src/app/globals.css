@@ -1,13 +1,14 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@custom-variant dark (&:where(.dark, .dark *));
+
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-heading: var(--font-heading);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-geist-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -88,112 +89,60 @@
     transform: rotate(var(--angle)) translateX(-500px);
     opacity: 0;}}}
 
-/* Reference-inspired direction (pszostak.pl) — near-black/white + violet accent,
-   indigo→pink gradient reserved for the name headline only. Dark is the only theme. */
 :root {
-  --background: #0a0a0f;
-  --foreground: #f2f2f5;
-  --card: #18181b;
-  --card-foreground: #f2f2f5;
-  --popover: #18181b;
-  --popover-foreground: #f2f2f5;
-  --primary: #8b5cf6;
-  --primary-foreground: #ffffff;
-  --secondary: #1b1b24;
-  --secondary-foreground: #f2f2f5;
-  --muted: #1b1b24;
-  --muted-foreground: #9a9aa8;
-  --accent: #1c1b2e;
-  --accent-foreground: #8b5cf6;
-  --destructive: #f87171;
-  --border: #27272a;
-  --input: #ffffff26;
-  --ring: #8b5cf6;
+  --background: #fff;
+  --foreground: #18181b;
+  --card: var(--background);
+  --card-foreground: var(--foreground);
+  --muted: #f8f9fc;
+  --muted-foreground: #52525b;
+  --primary: #4f46e5;
+  --primary-foreground: white;
+  --accent: #e0e1ff;
+  --accent-foreground: var(--primary);
+  --border: #e4e4e7;
+  --ring: var(--primary);
   --radius: 0.75rem;
-  --chart-1: var(--primary);
-  --chart-2: var(--muted-foreground);
-  --chart-3: var(--border);
-  --chart-4: var(--secondary);
-  --chart-5: var(--accent-foreground);
-  --sidebar: var(--card);
-  --sidebar-foreground: var(--foreground);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--accent);
-  --sidebar-accent-foreground: var(--accent-foreground);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--ring);
 }
 
-html, body {
-  overflow-x: clip;
-}
-
-body {
-  transition: background-color 0.3s ease, color 0.3s ease;
-}
-
-html {
-  scroll-behavior: smooth;
-}
-
-h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-heading), var(--font-sans), sans-serif;
-}
-
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: linear-gradient(to bottom, #6366f1, #ec4899);
-  border-radius: 3px;
-}
-
-/* Signature element: indigo→pink gradient text with a periodic light sweep. */
-.gradient-text {
-  background-image: linear-gradient(
-      110deg,
-      transparent 40%,
-      color-mix(in srgb, var(--foreground) 55%, transparent) 50%,
-      transparent 60%
-    ),
-    linear-gradient(135deg, #6366f1, #ec4899);
-  background-size: 250% 100%, 100% 100%;
-  background-position: 200% 0, 0 0;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: gradient-shine 5s ease-in-out infinite;
-}
-
-@keyframes gradient-shine {
-  0%, 20% { background-position: 200% 0, 0 0; }
-  80%, 100% { background-position: -50% 0, 0 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gradient-text {
-    animation: none;
-    background-image: linear-gradient(135deg, #6366f1, #ec4899);
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #09090b;
+    --foreground: #fafafa;
+    --card: #18181b;
+    --muted: #101014;
+    --muted-foreground: #b4b4bf;
+    --primary: #a5b4fc;
+    --primary-foreground: #18181b;
+    --accent: #373466;
+    --border: #303036;
   }
 }
 
-/* Swarm Rebuild (src/lib/swarm.ts), while it snapshots and covers the page: hide decor it can't
-   redraw, and hold looping text animations at rest so the snapshot never catches them mid-swap. */
-html[data-swarm] [data-swarm-skip] {
-  display: none !important;
-}
-html[data-swarm] [data-swarm-settle] {
-  opacity: 1 !important;
-  transform: none !important;
+@layer base {
+  * { border-color: var(--border); }
+  html { scroll-padding-top: 5rem; }
+  body { background: var(--background); color: var(--foreground); }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+  summary::-webkit-details-marker { display: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+    a { transition: color 180ms, background-color 180ms, border-color 180ms; }
+  }
 }
 
-/* Dotted-grid backdrop used behind hero/section content. */
-.dot-grid {
-  background-image: radial-gradient(circle, var(--border) 1px, transparent 1px);
-  background-size: 28px 28px;
+@layer components {
+  .wrap { @apply mx-auto w-[calc(100%-2.5rem)] max-w-[1120px] sm:w-[calc(100%-4rem)]; }
+  .block-space { @apply py-14 lg:py-20; }
+  .heading { @apply mb-6 text-[1.75rem] leading-tight font-semibold tracking-[-0.04em] lg:mb-8 lg:text-4xl; }
+  .meta { @apply font-mono text-[13px] text-muted-foreground; }
+  .panel { @apply rounded-2xl border bg-card p-6 lg:p-8; }
+  .action { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-4 text-sm font-medium; }
+  .action svg { @apply size-4; }
+  .primary-action { @apply border-primary bg-primary text-primary-foreground hover:bg-primary/90; }
+  .outline-action { @apply bg-background hover:border-primary hover:text-primary; }
+  @media (max-width: 379px) {
+    .action { @apply gap-1 px-2.5; }
+    nav .action { @apply hidden; }
+  }
 }

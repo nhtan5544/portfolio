@@ -1,161 +1,46 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { Menu, Mail, MousePointer2 } from "lucide-react";
-import { useLanguage } from "@/context/LanguageContext";
-import { startSwarm } from "@/lib/swarm";
-import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
-import { cn } from "@/lib/utils";
+import { useState } from "react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
+import { cvRequest } from "@/lib/site";
 
-const navLinks = [
-  { key: "nav.home", href: "#home" },
-  { key: "nav.about", href: "#about" },
-  { key: "nav.skills", href: "#skills" },
-  { key: "nav.projects", href: "#projects" },
-  { key: "nav.contact", href: "#contact" },
+const sections = [
+  ["Work", "#projects"],
+  ["Experience", "#experience"],
+  ["Skills", "#skills"],
+  ["Contact", "#contact"],
 ];
 
 export default function Navbar() {
-  const { t } = useLanguage();
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState("home");
-
-  useEffect(() => {
-    const observers = navLinks.map(({ href }) => {
-      const el = document.getElementById(href.slice(1));
-      if (!el) return null;
-      const obs = new IntersectionObserver(
-        ([entry]) => {
-          if (entry.isIntersecting) setActiveSection(href.slice(1));
-        },
-        { threshold: 0.35 }
-      );
-      obs.observe(el);
-      return obs;
-    });
-    return () => observers.forEach((obs) => obs?.disconnect());
-  }, []);
-
-  const handleNavClick = (href: string) => {
-    setMobileOpen(false);
-    document.querySelector(href)?.scrollIntoView({ behavior: "smooth" });
-  };
-
+  const [open, setOpen] = useState(false);
   return (
-    <motion.header
-      initial={{ y: -40, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.5, ease: "easeOut" }}
-      className="fixed top-4 sm:top-6 left-0 right-0 z-50 px-4"
-    >
-      <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
-        {/* Left — swarm rebuild, floating pill (desktop only) */}
-        <div className="hidden md:flex items-center gap-2 rounded-full border border-border bg-card/80 backdrop-blur-xl p-1.5 shadow-sm">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="rounded-full"
-            onClick={() => startSwarm().catch((err) => console.error("[swarm-rebuild]", err))}
-            aria-label={t("nav.rebuild")}
-            title={t("nav.rebuild")}
-          >
-            <MousePointer2 className="size-4" />
-          </Button>
+    <header className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur">
+      <nav aria-label="Main" className="wrap flex h-16 items-center gap-3 md:h-19 md:gap-9"
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && open) {
+            setOpen(false);
+            document.getElementById("menu-toggle")?.focus();
+          }
+        }}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        }}>
+        <a href="#home" onClick={() => setOpen(false)} className="mr-auto flex items-center gap-2.5 text-lg font-semibold tracking-tight">
+          <span className="grid size-8 place-items-center rounded-lg bg-primary text-base font-bold tracking-tighter text-primary-foreground" aria-hidden="true">TN</span>
+          Tan Nguyen
+        </a>
+        <button type="button" id="menu-toggle" aria-controls="navigation" aria-expanded={open}
+          aria-label={open ? "Close navigation" : "Open navigation"}
+          className="order-last grid size-11 place-items-center md:hidden" onClick={() => setOpen(!open)}>
+          {open ? <X /> : <Menu />}
+        </button>
+        <div id="navigation" className={`${open ? "flex" : "hidden"} absolute inset-x-0 top-full flex-col border-b bg-background px-5 py-3 text-sm font-medium text-muted-foreground md:static md:flex md:flex-row md:gap-8 md:border-0 md:bg-transparent md:p-0`}>
+          {sections.map(([label, href]) => (
+            <a key={href} href={href} className="py-3 hover:text-primary" onClick={() => setOpen(false)}>{label}</a>
+          ))}
         </div>
-
-        {/* Center — pill nav, desktop only */}
-        <div className="hidden md:flex items-center gap-1 rounded-full border border-border bg-card/80 backdrop-blur-xl p-1.5 shadow-sm">
-          {navLinks.map((link) => {
-            const isActive = activeSection === link.href.slice(1);
-            return (
-              <a
-                key={link.key}
-                href={link.href}
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleNavClick(link.href);
-                }}
-                className={cn(
-                  "relative px-4 py-1.5 rounded-full text-sm font-medium transition-colors",
-                  isActive ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {isActive && (
-                  <motion.span
-                    layoutId="navPill"
-                    className="absolute inset-0 rounded-full bg-primary"
-                    transition={{ type: "spring", bounce: 0.25, duration: 0.4 }}
-                  />
-                )}
-                <span className="relative z-10">{t(link.key)}</span>
-              </a>
-            );
-          })}
-        </div>
-
-        {/* Right — contact CTA (desktop) / menu (mobile); ml-auto keeps it right when it's alone on mobile */}
-        <div className="max-md:ml-auto flex items-center gap-2">
-          <Button
-            variant="ghost"
-            className="hidden sm:inline-flex rounded-full border border-border bg-card/80 backdrop-blur-xl shadow-sm"
-            onClick={() => handleNavClick("#contact")}
-          >
-            <Mail className="size-4" />
-            {t("nav.contact")}
-          </Button>
-
-          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-            <SheetTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="md:hidden rounded-full border border-border bg-card/80 backdrop-blur-xl shadow-sm"
-                  aria-label={t("nav.open_menu")}
-                >
-                  <Menu className="size-4" />
-                </Button>
-              }
-            />
-            <SheetContent side="right">
-              <SheetHeader>
-                <SheetTitle>{t("nav.menu")}</SheetTitle>
-              </SheetHeader>
-              <div className="flex flex-col gap-1 px-4">
-                {navLinks.map((link) => {
-                  const isActive = activeSection === link.href.slice(1);
-                  return (
-                    <a
-                      key={link.key}
-                      href={link.href}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        handleNavClick(link.href);
-                      }}
-                      className={cn(
-                        "px-3 py-2.5 rounded-full text-sm font-medium transition-colors",
-                        isActive
-                          ? "bg-primary text-primary-foreground"
-                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                      )}
-                    >
-                      {t(link.key)}
-                    </a>
-                  );
-                })}
-              </div>
-            </SheetContent>
-          </Sheet>
-        </div>
-      </div>
-    </motion.header>
+        <a className="action outline-action" href={cvRequest} onClick={() => setOpen(false)}>Request CV <ArrowUpRight /></a>
+      </nav>
+    </header>
   );
 }

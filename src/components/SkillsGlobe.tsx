@@ -1,260 +1,215 @@
 "use client";
 
-import { useRef, useMemo } from "react";
-import { Canvas, useFrame, extend, type ThreeElement } from "@react-three/fiber";
-import { Html, OrbitControls, shaderMaterial } from "@react-three/drei";
-import * as THREE from "three";
+import { useEffect, useRef, useState } from "react";
+import { Pause, Play } from "lucide-react";
 import { allSkills } from "@/lib/skills-data";
 
-const RADIUS = 3.2;
+const examples = [
+  { project: "Care For Kids", stack: ["React", "Next.js", "TypeScript", "Vite", "MUI", "Tailwind CSS", "SQL Server", ".NET / ASP.NET Core"] },
+  { project: "Havago", stack: ["Expo", "TanStack Query", "Zod", "React Hook Form"] },
+  { project: "Sitesmart Technology", stack: ["Node.js", "MongoDB"] },
+  { project: "Japan Banking", stack: ["Jest", "MySQL"] },
+  { project: "AZGO", stack: ["Laravel", "Redux Saga", "Webpack", "Sass"] },
+  { project: "TWSS", stack: ["Terraform", "AWS", "Django REST Framework"] },
+  { project: "Module App Chat", stack: ["Ant Design"] },
+];
 
-// Fresnel rim glow: nearly invisible face-on, glowing at the silhouette edge —
-// the classic "hologram" shell look.
-const GlowMaterial = shaderMaterial(
-  { color: new THREE.Color("#a78bfa"), power: 2.6 },
-  /* glsl */ `
-    varying vec3 vNormal;
-    varying vec3 vViewDir;
-    void main() {
-      vNormal = normalize(normalMatrix * normal);
-      vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-      vViewDir = normalize(-mvPosition.xyz);
-      gl_Position = projectionMatrix * mvPosition;
-    }
-  `,
-  /* glsl */ `
-    uniform vec3 color;
-    uniform float power;
-    varying vec3 vNormal;
-    varying vec3 vViewDir;
-    void main() {
-      float fresnel = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewDir)), 0.0, 1.0), power);
-      gl_FragColor = vec4(color, fresnel);
-    }
-  `
-);
-extend({ GlowMaterial });
+type Point = { x: number; y: number; z: number };
 
-// Displaces each vertex outward along its radius with a slow multi-sine wave —
-// makes the wireframe surface undulate gently, like it's breathing.
-const BreathingWireMaterial = shaderMaterial(
-  { color: new THREE.Color("#6366f1"), opacity: 0.18, uTime: 0, amplitude: 0.1, frequency: 1.5 },
-  /* glsl */ `
-    uniform float uTime;
-    uniform float amplitude;
-    uniform float frequency;
-    void main() {
-      vec3 pos = position;
-      float displacement = sin(pos.x * frequency + uTime)
-        * sin(pos.y * frequency + uTime * 1.3)
-        * sin(pos.z * frequency + uTime * 0.7);
-      pos += normalize(pos) * displacement * amplitude;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
-    }
-  `,
-  /* glsl */ `
-    uniform vec3 color;
-    uniform float opacity;
-    void main() {
-      gl_FragColor = vec4(color, opacity);
-    }
-  `
-);
-extend({ BreathingWireMaterial });
-
-declare module "@react-three/fiber" {
-  interface ThreeElements {
-    glowMaterial: ThreeElement<typeof GlowMaterial>;
-    breathingWireMaterial: ThreeElement<typeof BreathingWireMaterial>;
-  }
-}
-
-// Even distribution of points on a sphere surface (golden-angle spiral).
-function fibonacciSphere(index: number, total: number) {
-  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-  const y = 1 - (index / (total - 1)) * 2;
-  const radiusAtY = Math.sqrt(1 - y * y);
-  const theta = goldenAngle * index;
-  return new THREE.Vector3(Math.cos(theta) * radiusAtY, y, Math.sin(theta) * radiusAtY).multiplyScalar(
-    RADIUS
-  );
-}
-
-// Latitude + longitude rings (real circles, not triangulated facets) — reads
-// as a smooth "wireframe globe" instead of a faceted low-poly gem.
-function createGlobeWireGeometry(
-  radius: number,
-  parallels: number,
-  meridians: number,
-  segments: number
-) {
-  const positions: number[] = [];
-
-  for (let p = 1; p < parallels; p++) {
-    const phi = (p / parallels) * Math.PI;
-    const y = Math.cos(phi) * radius;
-    const ringRadius = Math.sin(phi) * radius;
-    for (let s = 0; s < segments; s++) {
-      const t0 = (s / segments) * Math.PI * 2;
-      const t1 = ((s + 1) / segments) * Math.PI * 2;
-      positions.push(
-        Math.cos(t0) * ringRadius, y, Math.sin(t0) * ringRadius,
-        Math.cos(t1) * ringRadius, y, Math.sin(t1) * ringRadius
-      );
-    }
-  }
-
-  for (let m = 0; m < meridians; m++) {
-    const theta = (m / meridians) * Math.PI;
-    for (let s = 0; s < segments; s++) {
-      const p0 = (s / segments) * Math.PI * 2;
-      const p1 = ((s + 1) / segments) * Math.PI * 2;
-      positions.push(
-        Math.sin(p0) * Math.cos(theta) * radius, Math.cos(p0) * radius, Math.sin(p0) * Math.sin(theta) * radius,
-        Math.sin(p1) * Math.cos(theta) * radius, Math.cos(p1) * radius, Math.sin(p1) * Math.sin(theta) * radius
-      );
-    }
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  return geometry;
-}
-
-function WireframeSphere() {
-  const lineRef = useRef<THREE.LineSegments>(null);
-  const matRef = useRef<InstanceType<typeof BreathingWireMaterial>>(null);
-  const geometry = useMemo(
-    () => createGlobeWireGeometry(RADIUS - 0.35, 7, 10, 64),
-    []
-  );
-
-  useFrame((_, delta) => {
-    if (lineRef.current) {
-      lineRef.current.rotation.y += delta * 0.05;
-      lineRef.current.rotation.x += delta * 0.02;
-    }
-    if (matRef.current) matRef.current.uTime += delta;
+// Equal-area bands and the golden angle cover both poles without a visible seam.
+function sphere(count: number): Point[] {
+  return Array.from({ length: count }, (_, i) => {
+    const y = 1 - 2 * (i + 0.5) / count;
+    const r = Math.sqrt(1 - y * y);
+    const angle = i * Math.PI * (3 - Math.sqrt(5));
+    return { x: r * Math.cos(angle), y, z: r * Math.sin(angle) };
   });
-
-  return (
-    <lineSegments ref={lineRef} geometry={geometry}>
-      <breathingWireMaterial
-        ref={matRef}
-        color="#6366f1"
-        opacity={0.18}
-        amplitude={0.12}
-        frequency={1.4}
-        transparent
-      />
-    </lineSegments>
-  );
 }
 
-// Smaller, coarser shell spinning counter to the outer wireframe — gives the
-// globe a nested "gyroscope" look instead of one flat rotating mesh.
-function InnerCore() {
-  const lineRef = useRef<THREE.LineSegments>(null);
-  const matRef = useRef<InstanceType<typeof BreathingWireMaterial>>(null);
-  const geometry = useMemo(
-    () => createGlobeWireGeometry(RADIUS - 1.6, 5, 7, 48),
-    []
-  );
-
-  useFrame((_, delta) => {
-    if (lineRef.current) {
-      lineRef.current.rotation.y -= delta * 0.09;
-      lineRef.current.rotation.x -= delta * 0.04;
-    }
-    if (matRef.current) matRef.current.uTime += delta;
-  });
-
-  return (
-    <lineSegments ref={lineRef} geometry={geometry}>
-      <breathingWireMaterial
-        ref={matRef}
-        color="#8b5cf6"
-        opacity={0.12}
-        amplitude={0.1}
-        frequency={1.7}
-        transparent
-      />
-    </lineSegments>
-  );
-}
-
-function GlowShell({ meshRef }: { meshRef: React.RefObject<THREE.Mesh> }) {
-  return (
-    <mesh ref={meshRef}>
-      <sphereGeometry args={[RADIUS - 0.1, 64, 64]} />
-      <glowMaterial
-        color="#a78bfa"
-        power={2.6}
-        transparent
-        depthWrite={false}
-        blending={THREE.AdditiveBlending}
-      />
-    </mesh>
-  );
-}
-
-// Only test occlusion against the solid glow shell — the wireframe/inner-core
-// shells are line geometry now, and raycasting against lines uses a generous
-// distance threshold that would falsely occlude almost every label.
-function SkillNodes({ occludeRef }: { occludeRef: React.RefObject<THREE.Mesh> }) {
-  const groupRef = useRef<THREE.Group>(null);
-  const positions = useMemo(
-    () => allSkills.map((_, i) => fibonacciSphere(i, allSkills.length)),
-    []
-  );
-
-  useFrame((_, delta) => {
-    if (groupRef.current) groupRef.current.rotation.y += delta * 0.08;
-  });
-
-  return (
-    <group ref={groupRef}>
-      {allSkills.map((skill, i) => (
-        <Html
-          key={skill.name}
-          position={positions[i]}
-          center
-          distanceFactor={9}
-          occlude={[occludeRef]}
-        >
-          <div
-            title={skill.name}
-            className="flex items-center justify-center w-9 h-9 rounded-full border border-border bg-card/90 backdrop-blur-sm shadow-sm select-none"
-            style={{ color: skill.color }}
-          >
-            <skill.icon className="w-4.5 h-4.5" />
-          </div>
-        </Html>
-      ))}
-    </group>
-  );
-}
+const nodes = sphere(allSkills.length);
+const dots = sphere(1400);
+const edges = nodes.flatMap((a, i) => nodes.flatMap((b, j) =>
+  i < j && Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < 0.76 ? [[i, j]] : []
+));
 
 export default function SkillsGlobe() {
-  const glowRef = useRef<THREE.Mesh>(null!);
+  const surface = useRef<HTMLDivElement>(null);
+  const [selected, select] = useState<number | null>(null);
+  const [paused, setPaused] = useState(false);
+  const skill = selected === null ? null : allSkills[selected];
+  const example = skill && examples.find(item => item.stack.includes(skill.name));
+
+  useEffect(() => {
+    const host = surface.current!;
+    const canvas = host.querySelector("canvas")!;
+    const ctx = canvas.getContext("2d")!;
+    const icons = host.querySelectorAll("button");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const vertices = [...nodes, ...dots].map(point => ({ ...point }));
+    let rotation = 0;
+    let elapsed = 0;
+    let previous = 0;
+    let frame = 0;
+    let visible = false;
+    let drag: { x: number; y: number; moved: boolean } | null = null;
+
+    // Rotate in screen space so a horizontal drag still reveals the far side at either pole.
+    function rotate(yaw: number, pitch: number) {
+      const cos = Math.cos(yaw), sin = Math.sin(yaw);
+      const tilt = Math.sin(pitch), rise = Math.cos(pitch);
+      for (const p of vertices) {
+        const depth = p.z * cos - p.x * sin;
+        p.x = p.x * cos + p.z * sin;
+        p.z = depth * rise + p.y * tilt;
+        p.y = p.y * rise - depth * tilt;
+      }
+    }
+    rotate(-2.36, 0.35);
+
+    function draw() {
+      ctx.setTransform(2, 0, 0, 2, 0, 0);
+      ctx.clearRect(0, 0, 360, 360);
+      ctx.fillStyle = "#818cf8";
+      ctx.globalAlpha = 0.52;
+      ctx.beginPath();
+      for (let i = nodes.length; i < vertices.length; i++) {
+        const { x, y, z } = vertices[i];
+        if (z > 0) ctx.rect(180 + 152 * x, 180 + 152 * y, 1.3, 1.3);
+      }
+      ctx.fill();
+
+      const projected = vertices.slice(0, nodes.length).map(({ x, y, z }) => ({
+        x: 180 + 152 * x, y: 180 + 152 * y, z,
+      }));
+      const active = host.dataset.selected;
+      edges.forEach(([i, j], index) => {
+        const a = projected[i], b = projected[j];
+        if (a.z < 0 || b.z < 0) return;
+        const fade = Math.min(1, Math.min(a.z, b.z) * 5);
+        const lit = active === String(i) || active === String(j);
+        ctx.globalAlpha = fade * (lit ? 0.95 : 0.25 + 0.24 * Math.min(a.z, b.z));
+        ctx.strokeStyle = "#818cf8";
+        ctx.lineWidth = lit ? 1.8 : 0.9;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+        if (!reduced.matches && (lit || (!active && index % 4 === 0))) {
+          const t = (elapsed / 2200 + index * 0.37) % 1;
+          ctx.globalAlpha = fade;
+          ctx.shadowColor = "#6366f1";
+          ctx.shadowBlur = 9;
+          ctx.beginPath();
+          ctx.arc(a.x + t * (b.x - a.x), a.y + t * (b.y - a.y), 2, 0, 2 * Math.PI);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+      });
+
+      projected.forEach(({ x, y, z }, i) => {
+        const icon = icons[i];
+        const depth = Math.max(0, z);
+        icon.style.transform = `translate(-50%,-50%) scale(${0.52 + depth * 0.58})`;
+        icon.style.left = x / 3.6 + "%";
+        icon.style.top = y / 3.6 + "%";
+        icon.style.zIndex = String(Math.round(100 + z * 100));
+        icon.style.opacity = String(z < 0 ? 0.08 : Math.min(1, 0.08 + depth * 3.6));
+        icon.style.pointerEvents = z < 0 ? "none" : "auto";
+        icon.tabIndex = z < 0 ? -1 : 0;
+      });
+    }
+
+    function tick(time: number) {
+      if (time - previous >= 32) {
+        const delta = previous ? Math.min(60, time - previous) : 0;
+        previous = time;
+        elapsed += delta;
+        if (!host.dataset.selected && !drag) {
+          rotation += delta * 0.0003;
+          rotate(delta * 0.0003, delta * 0.00014 * Math.cos(rotation * 0.7));
+        }
+        draw();
+      }
+      frame = requestAnimationFrame(tick);
+    }
+    function sync() {
+      cancelAnimationFrame(frame);
+      previous = 0;
+      draw();
+      if (visible && !reduced.matches && !host.dataset.paused) frame = requestAnimationFrame(tick);
+    }
+    const changes = new MutationObserver(sync);
+    changes.observe(host, { attributes: true, attributeFilter: ["data-paused", "data-selected"] });
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(host);
+    reduced.addEventListener("change", sync);
+    host.onpointerdown = event => {
+      if (!event.isPrimary) return;
+      drag = { x: event.clientX, y: event.clientY, moved: false };
+      (event.target as Element).setPointerCapture(event.pointerId);
+    };
+    host.onpointermove = event => {
+      if (!drag) {
+        if (event.pointerType === "mouse") {
+          const icon = (event.target as Element).closest("button");
+          select(icon ? Number(icon.dataset.index) : null);
+        }
+        return;
+      }
+      const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+      if (!dx && !dy) return;
+      select(null);
+      rotate(dx * 0.012, -dy * 0.012);
+      drag = { x: event.clientX, y: event.clientY, moved: true };
+      draw();
+    };
+    host.onpointerup = event => {
+      if (!drag?.moved) {
+        const icon = (event.target as Element).closest("button");
+        select(icon ? Number(icon.dataset.index) : null);
+      }
+    };
+    host.onlostpointercapture = () => { drag = null; };
+    sync();
+    return () => {
+      cancelAnimationFrame(frame);
+      changes.disconnect();
+      observer.disconnect();
+      reduced.removeEventListener("change", sync);
+      host.onpointerdown = host.onpointermove = host.onpointerup = host.onlostpointercapture = null;
+    };
+  }, []);
 
   return (
-    <div className="h-105 sm:h-130 w-full">
-      {/* preserveDrawingBuffer keeps the last frame readable, so Swarm Rebuild (src/lib/swarm.ts)
-          can copy the globe into its snapshot instead of dropping a blank WebGL canvas. */}
-      <Canvas camera={{ position: [0, 0, 8.5], fov: 45 }} dpr={[1, 1.5]} gl={{ preserveDrawingBuffer: true }}>
-        <WireframeSphere />
-        <InnerCore />
-        <GlowShell meshRef={glowRef} />
-        <SkillNodes occludeRef={glowRef} />
-        <OrbitControls
-          enableZoom={false}
-          enablePan={false}
-          autoRotate
-          autoRotateSpeed={0.6}
-          rotateSpeed={0.5}
-        />
-      </Canvas>
-    </div>
+    <figure className="mx-auto w-full max-w-[360px] md:col-start-1 md:row-start-2 md:ml-0">
+      <div ref={surface} data-selected={selected ?? undefined} data-paused={paused || undefined}
+        onPointerLeave={event => { if (event.pointerType === "mouse") select(null); }}
+        onKeyDown={event => { if (event.key === "Escape") select(null); }}
+        className="relative isolate aspect-square cursor-grab touch-pan-y select-none active:cursor-grabbing">
+        <div className="absolute inset-[8%] rounded-full bg-radial-[at_35%_28%] from-white via-indigo-50/80 to-indigo-200/70 shadow-[0_12px_36px_#6366f123] dark:from-indigo-950 dark:via-slate-900 dark:to-indigo-900" />
+        <canvas width={720} height={720} className="absolute inset-0 size-full" aria-hidden="true" />
+        {allSkills.map(({ name, color, icon: Icon }, i) => (
+          <button type="button" key={name} data-index={i} aria-label={name}
+            onFocus={() => select(i)} onBlur={() => select(null)}
+            className="absolute top-1/2 left-1/2 grid aspect-square w-[13%] cursor-pointer place-items-center rounded-full border border-indigo-100 bg-white opacity-0 shadow-sm"
+            style={{ color, outline: selected === i ? "2px solid #818cf8" : undefined }}>
+            <Icon className="pointer-events-none size-[59%]" />
+          </button>
+        ))}
+      </div>
+      <figcaption className="flex min-h-14 items-center justify-between gap-2 text-sm">
+        <div aria-live="polite">
+          <strong className="font-semibold">{skill?.name ?? "Tech stack"}</strong>
+          <p className="text-muted-foreground">{example?.project ?? (skill ? "Technical skills" : "Drag to rotate · Explore the icons")}</p>
+        </div>
+        <button type="button" aria-label={paused ? "Resume rotation" : "Pause rotation"}
+          onClick={() => setPaused(!paused)} className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border hover:text-primary motion-reduce:hidden">
+          {paused ? <Play size={16} /> : <Pause size={16} />}
+        </button>
+      </figcaption>
+    </figure>
   );
 }

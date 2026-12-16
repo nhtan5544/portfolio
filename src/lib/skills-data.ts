@@ -1,4 +1,5 @@
 import {
+  SiExpo, SiGit, SiVite, SiMui, SiReactquery, SiZod, SiReacthookform,
   SiHtml5,
   SiCss,
   SiSass,
@@ -66,4 +67,11 @@ export const allSkills = [
   ...skillsData.core,
   ...skillsData.frameworks,
   ...skillsData.tools,
+  { name: "Expo", color: "#24283b", icon: SiExpo },
+  { name: "Git", color: "#f05032", icon: SiGit },
+  { name: "Vite", color: "#8155ff", icon: SiVite },
+  { name: "MUI", color: "#007fff", icon: SiMui },
+  { name: "TanStack Query", color: "#e24646", icon: SiReactquery },
+  { name: "Zod", color: "#3068b7", icon: SiZod },
+  { name: "React Hook Form", color: "#ec5990", icon: SiReacthookform },
 ];
